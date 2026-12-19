@@ -35,6 +35,20 @@ export async function render(ctx) {
       },
     }, 'Cambia link'));
 
+  // ---------- Conti e pagamenti: aperti o chiusi ----------
+  const open = !!e.payments_open;
+  const payGate = h('section', { class: 'block' }, h('h2', null, 'Conti e pagamenti'),
+    h('p', { class: 'muted' }, open
+      ? 'Aperti: tutti vedono Trasparenza completa, la loro quota, QR e IBAN, e possono segnalare i pagamenti.'
+      : 'Chiusi: in Trasparenza gli altri vedono solo chi dorme quando; nel profilo niente quote, QR né IBAN. Le spese si possono aggiungere lo stesso. Aprili quando le hai inserite tutte.'),
+    h('button', {
+      class: open ? 'btn ghost' : 'btn', type: 'button', onclick: async () => {
+        if (!open && !(await confirmDialog('Aprire i conti?', 'Tutti vedranno spese, quote e pagamenti in Trasparenza, e nel profilo QR e IBAN per pagare. Le spese si possono ancora aggiungere: le quote si aggiornano da sole.', 'Apri i conti'))) return;
+        try { await api.saveEdition(e.id, { payments_open: !open }); toast(open ? 'Conti chiusi' : 'Conti aperti'); await ctx.refresh(); }
+        catch (ex) { toast(errorMessage(ex)); }
+      },
+    }, open ? 'Chiudi i conti' : 'Apri i conti'));
+
   // ---------- Richieste di accesso ----------
   const requests = h('section', { class: 'block' }, h('h2', null, `Richieste di accesso${pending.length ? ` (${pending.length})` : ''}`),
     pending.length ? h('ul', { class: 'list' }, pending.map((p) => h('li', null,
@@ -248,7 +262,7 @@ export async function render(ctx) {
 
   return h('div', { class: 'wrap narrow' },
     h('div', { class: 'page-head' }, h('h1', null, 'Admin'), h('p', null, 'Lo vedi solo tu.')),
-    inviteBlock, requests, confirms, refunds, houseBlock, settings, images, roles, tools);
+    inviteBlock, payGate, requests, confirms, refunds, houseBlock, settings, images, roles, tools);
 }
 
 async function setRole(ctx, p, role) {

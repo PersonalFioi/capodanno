@@ -1,4 +1,5 @@
 // Trasparenza: quanto ha speso, versato e ricevuto ognuno.
+// Finché l'admin non apre i conti, gli altri vedono solo la versione base: chi dorme quando.
 import { h, icon, confirmDialog, toast, errorMessage } from '../lib/dom.js';
 import { CATEGORIES, euro } from '../lib/money.js';
 import { daysRange, shortDate, dayLabel, timeAgo } from '../lib/dates.js';
@@ -94,19 +95,37 @@ export async function render(ctx) {
 
   const partnerLogo = await ctx.siteUrl('powered_logo');
   const empty = (text) => h('p', { class: 'muted' }, text);
+  const partner = h('p', { class: 'partner' }, h('span', null, 'In partnership with'),
+    partnerLogo ? h('img', { src: partnerLogo, alt: 'Patagonia' }) : h('b', null, 'Patagonia'));
+  const nightsBlock = h('section', { class: 'block' }, h('h2', null, 'Chi dorme quando'),
+    stayers.length ? grid : empty('Ancora nessuna data: le notti si contano da sole quando ognuno inserisce arrivo e partenza.'));
+  const open = !!S.edition.payments_open;
+
+  // Versione base, finché i conti sono chiusi
+  if (!open && !ctx.isAdmin()) {
+    return h('div', { class: 'wrap' },
+      h('div', { class: 'page-head' }, h('h1', null, 'Trasparenza'),
+        h('p', null, 'Chi dorme quando, notte per notte. Spese, quote e pagamenti compaiono qui quando l\'admin apre i conti, a spese inserite.'),
+        partner),
+      h('section', { class: 'block' }, h('div', { class: 'figures' },
+        h('div', { class: 'figure' }, h('b', null, String(L.nightsTotal)), h('span', null, 'notti in tutto, sommando quelle di ciascuno')),
+        h('div', { class: 'figure' }, h('b', null, String(stayers.length)), h('span', null, stayers.length === 1 ? 'persona con le date inserite' : 'persone con le date inserite')))),
+      nightsBlock,
+      h('p', { class: 'note' }, 'Hai anticipato qualcosa per il gruppo? Aggiungilo dal tuo Profilo, in "Le tue spese": entra nei conti quando si aprono.'));
+  }
 
   return h('div', { class: 'wrap' },
     h('div', { class: 'page-head' }, h('h1', null, 'Trasparenza'),
       h('p', null, 'Tutto quello che entra ed esce, visibile a tutti. Casa e spesa si dividono in base alle notti, l\'auto in parti uguali tra chi viaggia con il gruppo. Le quote sono calcolate al centesimo.'),
-      h('p', { class: 'partner' }, h('span', null, 'In partnership with'),
-        partnerLogo ? h('img', { src: partnerLogo, alt: 'Patagonia' }) : h('b', null, 'Patagonia'))),
+      partner),
+    !open ? h('p', { class: 'note warn' }, 'I conti sono chiusi: questa versione la vedi solo tu. Gli altri vedono solo chi dorme quando. Li apri da Admin, in "Conti e pagamenti".') : null,
     L.unallocated ? h('p', { class: 'note warn' }, `${euro(L.unallocated)} di spese non sono ancora divisi perché nessuno ha inserito le date.`) : null,
     h('section', { class: 'block' }, L.totals.all ? figures
       : empty(L.nightsTotal ? `Ancora nessuna spesa: le quote compaiono con la prima. Per ora le notti sono ${L.nightsTotal}.`
         : 'Le quote compaiono quando arrivano le prime date e le prime spese.')),
     treasury ? h('section', { class: 'block' }, h('h2', null, 'Cassa'), treasury) : null,
     h('section', { class: 'block' }, h('h2', null, 'Chi deve cosa'), people.length ? table : empty('Ancora nessuno: si riempie man mano che vi registrate.')),
-    h('section', { class: 'block' }, h('h2', null, 'Chi dorme quando'), stayers.length ? grid : empty('Ancora nessuna data: le notti si contano da sole quando ognuno inserisce arrivo e partenza.')),
+    nightsBlock,
     h('section', { class: 'block' },
       h('div', { class: 'head-row' }, h('h2', null, 'Spese'),
         h('button', { class: 'btn', type: 'button', onclick: () => expenseDialog(ctx) }, icon('plus'), 'Aggiungi spesa')),

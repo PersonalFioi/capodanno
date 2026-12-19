@@ -17,7 +17,8 @@ export async function render(ctx) {
   const isT = T === S.me.id;
   const cassa = ctx.cassa();
   const due = stillToPay(me);
-  const canPay = !isT && due > 0 && e.iban;
+  const open = !!e.payments_open || ctx.isAdmin();   // conti aperti (l'admin li vede sempre)
+  const canPay = open && !isT && due > 0 && e.iban;
   const causale = `${e.payment_note || e.title} - ${S.me.nickname}`.slice(0, 140);
 
   // ---------- Il pass ----------
@@ -30,7 +31,10 @@ export async function render(ctx) {
   }
   const stay = ctx.myStay();
   let balText, balSub, balClass = '';
-  if (isT) {
+  if (!open) {
+    balText = 'Conti non ancora aperti';
+    balSub = 'Quando l\'admin li apre trovi qui la tua quota e come pagare.';
+  } else if (isT) {
     balText = `Cassa: ${euro(L.treasury.collected - L.treasury.refunded)}`;
     balSub = `Da incassare ${euro(L.treasury.toCollect)}, da rimborsare ${euro(L.treasury.toRefund)}.`;
   } else if (me.balance < 0) {
@@ -74,7 +78,7 @@ export async function render(ctx) {
   // ---------- Il dettaglio del conto ----------
   const myExpenses = S.expenses.filter((x) => x.payer_id === S.me.id);
   const own = me.paid - me.owed; // per chi fa da cassa: il suo conto, senza i soldi del gruppo
-  const breakdown = h('section', { class: 'block' },
+  const breakdown = !open ? null : h('section', { class: 'block' },
     h('h2', null, 'Il tuo conto'),
     h('div', { class: 'breakdown' },
       line(`Casa: ${me.nights} notti × ${eur4(L.rates.casa)}`, euro(me.owedCasa)),
@@ -104,10 +108,11 @@ export async function render(ctx) {
           try { await api.deleteExpense(x.id); toast('Spesa eliminata'); await ctx.refresh(); } catch (ex) { toast(errorMessage(ex)); }
         },
       }, 'elimina')))))
-      : h('p', { class: 'muted' }, 'Hai anticipato qualcosa per il gruppo? Aggiungilo qui: verrà diviso tra tutti.'));
+      : h('p', { class: 'muted' }, open ? 'Hai anticipato qualcosa per il gruppo? Aggiungilo qui: verrà diviso tra tutti.'
+        : 'Hai anticipato qualcosa per il gruppo? Aggiungilo qui: entra nei conti quando l\'admin li apre.'));
 
   // ---------- Rimborso: IBAN di chi deve ricevere ----------
-  const refund = (!isT && me.balance > 0) ? refundBlock(ctx) : null;
+  const refund = (open && !isT && me.balance > 0) ? refundBlock(ctx) : null;
 
   // ---------- Date ----------
   const dates = datesForm(e, stay);
