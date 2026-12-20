@@ -2,6 +2,7 @@
 //  - Casa e Spesa si dividono in proporzione alle notti di ciascuno;
 //  - Auto si divide in parti uguali tra chi viaggia con le auto del gruppo
 //    (chi viene per conto suo non partecipa alle spese di benzina).
+//  - Regola della permanenza minima: chi sta meno di tre notti paga comunque tre notti.
 // Tutto in centesimi interi: le quote sommano sempre esattamente al totale.
 
 import { nightsBetween, addDays } from './dates.js';
@@ -11,6 +12,9 @@ export const CATEGORIES = {
   spesa: { label: 'Spesa', hint: 'cibo, bere, varie', split: 'notti' },
   auto: { label: 'Auto', hint: 'benzina, pedaggi', split: 'auto' },
 };
+
+// Notti minime pagate da chi viene (regola "La permanenza minima è tre notti").
+export const MIN_NIGHTS = 3;
 
 export const isMember = (p) => p && (p.role === 'member' || p.role === 'admin');
 
@@ -38,6 +42,9 @@ const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 export function computeLedger({ edition, profiles, participations, expenses, payments }) {
   const prof = new Map(profiles.map((p) => [p.id, p]));
   const endDay = addDays(edition.last_night, 1);
+  const editionNights = Math.max(1, nightsBetween(edition.first_night, endDay));
+  // Notti pagate: almeno MIN_NIGHTS (ma mai più di quante ne dura la vacanza).
+  const billedOf = (n) => (n > 0 ? Math.max(n, Math.min(MIN_NIGHTS, editionNights)) : 0);
 
   // Notti di ciascun membro approvato, limitate alle date dell'edizione.
   const stay = new Map();
@@ -46,9 +53,11 @@ export function computeLedger({ edition, profiles, participations, expenses, pay
     if (!isMember(prof.get(p.user_id))) continue;
     const arrival = p.arrival < edition.first_night ? edition.first_night : p.arrival;
     const departure = p.departure > endDay ? endDay : p.departure;
+    const nights = Math.max(0, nightsBetween(arrival, departure));
     stay.set(p.user_id, {
       arrival, departure,
-      nights: Math.max(0, nightsBetween(arrival, departure)),
+      nights,
+      billed: billedOf(nights),
       ownTransport: !!p.own_transport,
       note: p.note || '',
     });
@@ -58,9 +67,10 @@ export function computeLedger({ edition, profiles, participations, expenses, pay
   for (const e of expenses) totals[e.category] = (totals[e.category] || 0) + e.amount_cents;
   totals.all = totals.casa + totals.spesa + totals.auto;
 
-  const nightW = [...stay].filter(([, s]) => s.nights > 0).map(([id, s]) => ({ id, w: s.nights })).sort(byId);
+  const nightW = [...stay].filter(([, s]) => s.nights > 0).map(([id, s]) => ({ id, w: s.billed })).sort(byId);
   const carW = [...stay].filter(([, s]) => s.nights > 0 && !s.ownTransport).map(([id]) => ({ id, w: 1 })).sort(byId);
-  const nightsTotal = nightW.reduce((s, e) => s + e.w, 0);
+  const billedTotal = nightW.reduce((s, e) => s + e.w, 0);
+  const nightsTotal = [...stay.values()].reduce((s, x) => s + x.nights, 0);
 
   const shareCasa = apportion(totals.casa, nightW);
   const shareSpesa = apportion(totals.spesa, nightW);
@@ -83,6 +93,7 @@ export function computeLedger({ edition, profiles, participations, expenses, pay
       nickname: prof.get(id)?.nickname || 'Ex membro',
       role: prof.get(id)?.role || 'pending',
       nights: s?.nights || 0,
+      billed: s?.billed || 0,
       arrival: s?.arrival || null,
       departure: s?.departure || null,
       ownTransport: s?.ownTransport || false,
@@ -121,11 +132,13 @@ export function computeLedger({ edition, profiles, participations, expenses, pay
   return {
     totals,
     nightsTotal,
+    billedTotal,
+    minNights: Math.min(MIN_NIGHTS, editionNights),
     carCount: carW.length,
     rates: {
-      casa: nightsTotal ? totals.casa / nightsTotal : 0,
-      spesa: nightsTotal ? totals.spesa / nightsTotal : 0,
-      night: nightsTotal ? (totals.casa + totals.spesa) / nightsTotal : 0,
+      casa: billedTotal ? totals.casa / billedTotal : 0,
+      spesa: billedTotal ? totals.spesa / billedTotal : 0,
+      night: billedTotal ? (totals.casa + totals.spesa) / billedTotal : 0,
       auto: carW.length ? totals.auto / carW.length : 0,
     },
     rows: list,
