@@ -1,4 +1,4 @@
-// Benvenuto: foto, frase, conto alla rovescia e i dieci Capodanni.
+// Benvenuto: foto, frase, conto alla rovescia e tutti i Capodanni.
 // La casa e le regole solo per chi è entrato con il suo account.
 import { h, fill } from '../lib/dom.js';
 import { addDays, longDate } from '../lib/dates.js';
@@ -31,6 +31,15 @@ function countdown(e) {
   tick();
   if (Date.now() < target) timer = setInterval(tick, 1000);
   return box;
+}
+
+// Una regola può iniziare con un'emoji ("🌀 Portare UN BEYBLADE"): la mettiamo in colonna, come un'icona.
+const EMOJI = /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u20E3|\u200D(?:\p{Extended_Pictographic})|\p{Emoji_Modifier})*)\s*/u;
+function rule(text) {
+  const m = String(text).match(EMOJI);
+  return m
+    ? h('li', { class: 'has-emo' }, h('span', { class: 'emo', 'aria-hidden': 'true' }, m[1]), h('span', null, text.slice(m[0].length)))
+    : h('li', null, text);
 }
 
 const paragraphs = (text) => String(text || '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
@@ -66,12 +75,12 @@ export async function render(ctx, { public: isPublic = false } = {}) {
   const rulesBlock = !isPublic && (rules.obblighi?.length || rules.divieti?.length) ? h('section', { class: 'block' },
     h('h2', null, 'Regole'),
     h('div', { class: 'rules' },
-      rules.obblighi?.length ? h('div', null, h('h3', null, 'Obblighi'), h('ul', null, rules.obblighi.map((r) => h('li', null, r)))) : null,
-      rules.divieti?.length ? h('div', { class: 'no' }, h('h3', null, 'Divieti'), h('ul', null, rules.divieti.map((r) => h('li', null, r)))) : null)) : null;
+      rules.obblighi?.length ? h('div', null, h('h3', null, 'Obblighi'), h('ul', null, rules.obblighi.map(rule))) : null,
+      rules.divieti?.length ? h('div', { class: 'no' }, h('h3', null, 'Divieti'), h('ul', null, rules.divieti.map(rule))) : null)) : null;
 
   const year = Number(addDays(e.last_night, 1).slice(0, 4));
   const history = e.history?.length ? h('section', { class: 'block' },
-    h('h2', null, e.history.length === 10 ? 'Dieci Capodanni' : 'I nostri Capodanni'),
+    h('h2', null, 'Tutti i Capodanni'),
     h('ol', { class: 'history' }, e.history.map((x) => h('li', { class: Number(x.year) === year ? 'now' : null },
       h('b', null, String(x.year)), h('span', null, x.place))))) : null;
 

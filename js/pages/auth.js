@@ -50,7 +50,7 @@ export function render(ctx, { section = null, canGoHome = false, canRegister = t
       h('button', {
         class: 'link-btn', type: 'button', onclick: async () => {
           if (!CONFIG.PASSWORD_RESET_BY_EMAIL) {
-            err.textContent = 'Scrivi all\'admin: ti imposta una password nuova.';
+            err.textContent = 'Scrivi al Presidente: ti imposta una password nuova.';
             return;
           }
           if (!email.value.trim()) { err.textContent = 'Scrivi prima la tua email qui sopra.'; return; }
@@ -58,7 +58,7 @@ export function render(ctx, { section = null, canGoHome = false, canRegister = t
           catch (ex) { err.textContent = errorMessage(ex); }
         },
       }, 'Password dimenticata?')) : h('p', { class: 'small muted', style: { marginTop: '14px' } },
-      setup ? 'Sei il primo a registrarti: questo account sarà quello dell\'admin.' : 'Il sito è privato: la tua registrazione deve essere approvata.');
+      setup ? 'Sei il primo a registrarti: questo account sarà quello del Presidente.' : 'Il sito è privato: la tua registrazione deve essere approvata.');
 
     fill(card, tabs, form, forgot);
   }
@@ -69,7 +69,7 @@ export function render(ctx, { section = null, canGoHome = false, canRegister = t
     h('h1', null, CONFIG.SITE_NAME),
     h('p', null, section
       ? `Per vedere ${section === 'Menù' ? 'il menù' : section === 'Merch' ? 'il merch' : section === 'Galleria' ? 'la galleria' : section === 'Trasparenza' ? 'la pagina Trasparenza' : 'questa sezione'} entra con il tuo account.`
-      : setup ? 'Crea il primo account: sarà quello dell\'admin, che approva tutti gli altri.'
+      : setup ? 'Crea il primo account: sarà quello del Presidente, che approva tutti gli altri.'
         : !canRegister ? 'Questo sito è privato. Per registrarti apri il link d\'invito che ti hanno mandato; se hai già un account, entra qui sotto.'
           : 'Date, menù, foto e conti della vacanza, in un posto solo.'),
     card,

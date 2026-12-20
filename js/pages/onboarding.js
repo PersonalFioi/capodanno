@@ -14,7 +14,7 @@ export async function render(ctx, { pending }) {
   const head = h('div', { class: 'page-head' },
     h('h1', null, `Ciao ${S.me.nickname}`),
     h('p', null, pending
-      ? 'La tua registrazione deve ancora essere approvata. Intanto compila date e dati: quando l\'admin ti approva trovi già tutto pronto.'
+      ? 'La tua registrazione deve ancora essere approvata. Intanto compila date e dati: quando il Presidente ti approva trovi già tutto pronto.'
       : 'Prima di entrare servono le tue date e i dati per la lista presenze della casa.'));
 
   if (!edition) {
@@ -49,7 +49,7 @@ export async function render(ctx, { pending }) {
   h('section', { class: 'block' }, h('h2', null, `Le tue date per ${edition.title}`), dates.node),
   h('section', { class: 'block' },
     h('h2', null, 'Dati per la lista presenze'),
-    h('p', { class: 'muted' }, 'La casa li chiede per legge (art. 109 TULPS). Li vedete solo tu e l\'admin.'),
+    h('p', { class: 'muted' }, 'La casa li chiede per legge (art. 109 TULPS). Li vedete solo tu e il Presidente.'),
     capo ? h('p', { class: 'note' }, 'Quest\'anno sei il capogruppo: per te servono anche i dati del documento.') : null,
     guest.node),
   h('section', { class: 'block' },
@@ -59,7 +59,7 @@ export async function render(ctx, { pending }) {
   h('div', { class: 'row' }, save));
 
   fill(wrap, head, form,
-    pending ? h('p', { class: 'note after', hidden: !stay }, 'Fatto. Appena l\'admin ti approva, ricarica la pagina e sei dentro.') : null,
+    pending ? h('p', { class: 'note after', hidden: !stay }, 'Fatto. Appena il Presidente ti approva, ricarica la pagina e sei dentro.') : null,
     h('div', { style: { marginTop: '28px' } }, logout(ctx)));
   return wrap;
 }

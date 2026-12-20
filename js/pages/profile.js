@@ -17,7 +17,7 @@ export async function render(ctx) {
   const isT = T === S.me.id;
   const cassa = ctx.cassa();
   const due = stillToPay(me);
-  const open = !!e.payments_open || ctx.isAdmin();   // conti aperti (l'admin li vede sempre)
+  const open = !!e.payments_open || ctx.isAdmin();   // conti aperti (il Presidente li vede sempre)
   const canPay = open && !isT && due > 0 && e.iban;
   const causale = `${e.payment_note || e.title} - ${S.me.nickname}`.slice(0, 140);
 
@@ -33,7 +33,7 @@ export async function render(ctx) {
   let balText, balSub, balClass = '';
   if (!open) {
     balText = 'Conti non ancora aperti';
-    balSub = 'Quando l\'admin li apre trovi qui la tua quota e come pagare.';
+    balSub = 'Quando il Presidente li apre trovi qui la tua quota e come pagare.';
   } else if (isT) {
     balText = `Cassa: ${euro(L.treasury.collected - L.treasury.refunded)}`;
     balSub = `Da incassare ${euro(L.treasury.toCollect)}, da rimborsare ${euro(L.treasury.toRefund)}.`;
@@ -81,8 +81,8 @@ export async function render(ctx) {
   const breakdown = !open ? null : h('section', { class: 'block' },
     h('h2', null, 'Il tuo conto'),
     h('div', { class: 'breakdown' },
-      line(`Casa: ${me.nights} notti × ${eur4(L.rates.casa)}`, euro(me.owedCasa)),
-      line(`Spesa: ${me.nights} notti × ${eur4(L.rates.spesa)}`, euro(me.owedSpesa)),
+      line(`Casa: ${me.billed || 0} notti × ${eur4(L.rates.casa)}`, euro(me.owedCasa)),
+      line(`Spesa: ${me.billed || 0} notti × ${eur4(L.rates.spesa)}`, euro(me.owedSpesa)),
       line(me.ownTransport ? 'Auto: vieni per conto tuo' : L.carCount ? `Auto: ${euro(L.totals.auto)} diviso ${L.carCount}` : 'Auto: nessuna spesa', euro(me.owedAuto)),
       line('La tua quota', euro(me.owed), 'tot'),
       line('Hai anticipato', signed(me.paid, '−')),
@@ -94,6 +94,7 @@ export async function render(ctx) {
         line('Hai ricevuto', signed(me.received, '+')),
         line(me.balance < 0 ? 'Saldo: devi' : me.balance > 0 ? 'Saldo: ti spettano' : 'Saldo', euro(Math.abs(me.balance)), 'tot'),
       ])),
+    me.billed > me.nights ? h('p', { class: 'small muted', style: { marginTop: '10px' } }, `Dormi ${me.nights} ${me.nights === 1 ? 'notte' : 'notti'}, ma la permanenza minima è ${L.minNights}: chi sta meno ne paga comunque ${L.minNights}.`) : null,
     h('p', { class: 'small muted', style: { marginTop: '10px' } }, 'Il saldo cambia finché arrivano nuove spese: quello definitivo è a fine vacanza.'));
 
   const expenses = h('section', { class: 'block' },
@@ -109,7 +110,10 @@ export async function render(ctx) {
         },
       }, 'elimina')))))
       : h('p', { class: 'muted' }, open ? 'Hai anticipato qualcosa per il gruppo? Aggiungilo qui: verrà diviso tra tutti.'
-        : 'Hai anticipato qualcosa per il gruppo? Aggiungilo qui: entra nei conti quando l\'admin li apre.'));
+        : 'Hai anticipato qualcosa per il gruppo? Aggiungilo qui: entra nei conti quando il Presidente li apre.'));
+
+  // ---------- Lo zaino ----------
+  const zaino = zainoBlock(ctx);
 
   // ---------- Rimborso: IBAN di chi deve ricevere ----------
   const refund = (open && !isT && me.balance > 0) ? refundBlock(ctx) : null;
@@ -135,7 +139,7 @@ export async function render(ctx) {
   const gErr = h('p', { class: 'err', role: 'alert' });
   const gSave = h('button', { class: 'btn', type: 'submit' }, 'Salva i dati');
   const guestBlock = h('section', { class: 'block' }, h('h2', null, 'Dati per la lista presenze'),
-    h('p', { class: 'muted' }, `Li vedete solo tu e l'admin.${capo ? ' Quest\'anno sei il capogruppo: servono anche i dati del documento.' : ''}`),
+    h('p', { class: 'muted' }, `Li vedete solo tu e il Presidente.${capo ? ' Quest\'anno sei il capogruppo: servono anche i dati del documento.' : ''}`),
     h('form', {
       onsubmit: async (ev) => {
         ev.preventDefault();
@@ -152,7 +156,7 @@ export async function render(ctx) {
   const food = h('textarea', { id: 'p-food', rows: 2, maxlength: 300, placeholder: 'Es. celiaco, vegetariana, niente frutta secca' }, S.myPrivate?.data?.note_alimentari || '');
   const fSave = h('button', { class: 'btn ghost', type: 'submit' }, 'Salva');
   const foodBlock = h('section', { class: 'block' }, h('h2', null, 'Allergie ed esigenze alimentari'),
-    h('p', { class: 'muted' }, 'Facoltativo: lo vede solo l\'admin, che organizza il menù.'),
+    h('p', { class: 'muted' }, 'Facoltativo: lo vede solo il Presidente, che organizza il menù.'),
     h('form', {
       onsubmit: async (ev) => {
         ev.preventDefault();
@@ -176,12 +180,12 @@ export async function render(ctx) {
     }, h('div', { style: { flex: '1 1 220px' } }, field('Soprannome', nick)), h('button', { class: 'btn ghost', type: 'submit', style: { marginBottom: '14px' } }, 'Cambia')),
     h('p', { class: 'muted' }, S.user?.email || ''),
     h('div', { class: 'row' },
-      ctx.isAdmin() ? h('a', { class: 'btn sky', href: '#admin' }, icon('key'), 'Pannello admin') : null,
+      ctx.isAdmin() ? h('a', { class: 'btn sky', href: '#admin' }, icon('key'), 'Pannello del Presidente') : null,
       api.mode === 'demo' ? null : h('button', { class: 'btn ghost', type: 'button', onclick: async () => { await api.signOut(); ctx.reload(); } }, icon('out'), 'Esci')));
 
   return h('div', { class: 'wrap narrow' },
     h('div', { class: 'page-head' }, h('h1', null, 'Profilo')),
-    pass, pay, breakdown, expenses, refund, datesBlock, guestBlock, foodBlock, account);
+    pass, pay, breakdown, expenses, refund, zaino, datesBlock, guestBlock, foodBlock, account);
 }
 
 const signed = (c, sign) => (c ? sign + euro(c) : euro(0));
@@ -208,4 +212,74 @@ function refundBlock(ctx) {
       },
     }, field('Il tuo IBAN', iban, `Lo vede solo ${ctx.cassa().chi}, per farti il bonifico.`), err,
     h('button', { class: 'btn ghost', type: 'submit' }, 'Salva l\'IBAN')));
+}
+
+// La lista dello zaino la scrive il Presidente (una cosa per riga, "## Titolo" per i gruppi).
+// Le spunte sono di ognuno e restano salvate nei suoi dati (private_profiles.data.zaino).
+export function packingSections(text) {
+  const out = [];
+  let cur = null;
+  for (const raw of String(text || '').split('\n')) {
+    const l = raw.trim();
+    if (!l) continue;
+    const head = l.match(/^#+\s*(.+)$/);
+    if (head) { cur = { title: head[1].trim(), items: [] }; out.push(cur); continue; }
+    if (!cur) { cur = { title: null, items: [] }; out.push(cur); }
+    cur.items.push(l.replace(/^[-•*]\s*/, ''));
+  }
+  return out.filter((x) => x.items.length);
+}
+
+function zainoBlock(ctx) {
+  const { S, api } = ctx;
+  const sections = packingSections(S.edition.packing_list);
+  const { items, claims } = S.bring;
+  const forGroup = items.filter((it) => claims.some((c) => c.item_id === it.id && c.user_id === S.me.id));
+  if (forGroup.length) sections.push({ title: 'Per il gruppo (le porti tu)', items: forGroup.map((it) => it.name), group: forGroup });
+  if (!sections.length) {
+    return ctx.isAdmin() ? h('section', { class: 'block' }, h('h2', null, 'Il tuo zaino'),
+      h('p', { class: 'muted' }, 'La lista è vuota: la scrivi dal pannello del Presidente, in "Checklist dello zaino".')) : null;
+  }
+
+  const checked = new Set(Array.isArray(S.myPrivate?.data?.zaino) ? S.myPrivate.data.zaino : []);
+  const keyOf = (sec, i) => (sec.group ? 'gruppo:' + sec.group[i].id : sec.items[i]);
+  const allKeys = sections.flatMap((sec) => sec.items.map((_, i) => keyOf(sec, i)));
+  const count = h('span', null);
+  const bar = h('i', null);
+  const progress = () => {
+    const n = allKeys.filter((k) => checked.has(k)).length;
+    count.textContent = n === allKeys.length ? 'Zaino pronto, si parte!' : `${n} di ${allKeys.length} nello zaino`;
+    bar.style.width = `${Math.round((n / allKeys.length) * 100)}%`;
+  };
+  progress();
+
+  // Salva qualche istante dopo l'ultima spunta, così più clic di fila fanno un solo salvataggio.
+  let timer = null;
+  const save = () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const data = { ...(S.myPrivate?.data || {}), zaino: allKeys.filter((k) => checked.has(k)) };
+      try {
+        await api.savePrivate(S.me.id, { data });
+        if (S.myPrivate) S.myPrivate.data = data;
+      } catch (ex) { toast(errorMessage(ex)); }
+    }, 700);
+  };
+
+  return h('section', { class: 'block zaino' },
+    h('h2', null, 'Il tuo zaino'),
+    h('p', { class: 'muted' }, 'Spunta quello che hai già messo nello zaino: le spunte sono solo tue, restano salvate e le ritrovi su ogni dispositivo.'),
+    h('div', { class: 'small', style: { fontWeight: 600 } }, count),
+    h('div', { class: 'zaino-bar', role: 'presentation' }, bar),
+    sections.map((sec) => h('div', null,
+      sec.title ? h('h3', null, sec.title) : null,
+      h('ul', null, sec.items.map((it, i) => {
+        const k = keyOf(sec, i);
+        const box = h('input', {
+          type: 'checkbox', checked: checked.has(k),
+          onchange: () => { if (box.checked) checked.add(k); else checked.delete(k); progress(); save(); },
+        });
+        return h('li', null, h('label', null, box, h('span', null, it)));
+      })))),
+    ctx.isAdmin() ? h('p', { class: 'small muted', style: { marginTop: '12px' } }, 'La lista la cambi dal pannello del Presidente, in "Checklist dello zaino".') : null);
 }

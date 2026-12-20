@@ -69,7 +69,7 @@ export async function render(ctx) {
       : h('button', { class: 'btn ghost', type: 'button', onclick: () => { editing = true; draw(); } }, icon('edit'), 'Modifica il menù')) : null;
 
     fill(wrap,
-      h('div', { class: 'page-head' }, h('h1', null, 'Menù'), h('p', null, 'Cosa si mangia, giorno per giorno.')),
+      h('div', { class: 'page-head' }, h('h1', null, 'Menù'), h('p', null, 'Occhio alla torta, potrebbe essere... SPAZIALE')),
       chef ? h('figure', { class: 'chef' }, h('img', { src: chef, alt: 'Due amici a tavola con una teglia di dolce' })) : null,
       actions,
       editing ? h('p', { class: 'note' }, 'Una portata per riga, per esempio «Primo: Risotto». Scrivi FSFD per formaggio, salame, frutta e dolce.') : null,
@@ -89,7 +89,7 @@ function foodNotes(ctx) {
       .map((p) => h('li', null, h('span', { class: 't' }, ctx.nick(p.id)), h('span', { class: 's' }, p.data.note_alimentari)));
     box.replaceChildren(h('h2', null, 'Allergie ed esigenze'),
       notes.length ? h('ul', { class: 'list' }, notes) : h('p', { class: 'muted' }, 'Nessuno ha segnalato allergie o esigenze particolari.'),
-      h('p', { class: 'small muted' }, 'Lo vedi solo tu, come admin.'));
+      h('p', { class: 'small muted' }, 'Lo vedi solo tu, come Presidente.'));
   }).catch(() => box.remove());
   return box;
 }

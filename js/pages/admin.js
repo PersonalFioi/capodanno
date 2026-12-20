@@ -161,6 +161,7 @@ export async function render(ctx) {
     treasurer: h('select', { id: 'e-treas' }, members.map((p) => h('option', { value: p.id, selected: p.id === T }, p.nickname))),
     obblighi: h('textarea', { id: 'e-obb', rows: 8 }, (e.rules?.obblighi || []).join('\n')),
     divieti: h('textarea', { id: 'e-div', rows: 3 }, (e.rules?.divieti || []).join('\n')),
+    packing: h('textarea', { id: 'e-pack', rows: 10, placeholder: '## Per dormire\nSacco a pelo\nFedera' }, e.packing_list || ''),
     history: h('textarea', { id: 'e-hist', rows: 6, placeholder: '2017 Agner' }, (e.history || []).map((x) => `${x.year} ${x.place}`).join('\n')),
   };
   const eErr = h('p', { class: 'err', role: 'alert' });
@@ -185,6 +186,7 @@ export async function render(ctx) {
             iban: iban || null, iban_holder: f.holder.value.trim() || null, payment_note: f.note.value.trim() || null,
             treasurer_id: f.treasurer.value || null,
             rules: { obblighi: lines(f.obblighi), divieti: lines(f.divieti) },
+            packing_list: f.packing.value.trim() || null,
             history,
           });
           toast('Impostazioni salvate'); await ctx.refresh();
@@ -198,7 +200,9 @@ export async function render(ctx) {
     field('Informazioni pratiche', f.info, 'Separa i paragrafi con una riga vuota'),
     h('div', { class: 'grid2' }, field('IBAN per i pagamenti', f.iban), field('Intestatario del conto', f.holder),
       field('Causale', f.note, 'Al bonifico si aggiunge il soprannome di chi paga'), field('Chi fa da cassa', f.treasurer)),
-    field('Regole: obblighi', f.obblighi, 'Una regola per riga'), field('Regole: divieti', f.divieti, 'Una regola per riga'),
+    field('Regole: obblighi', f.obblighi, 'Una regola per riga. Se la inizi con un\'emoji (🌀 Portare UN BEYBLADE), in home compare come icona'),
+    field('Regole: divieti', f.divieti, 'Una regola per riga, anche qui con l\'emoji davanti'),
+    field('Checklist dello zaino', f.packing, 'Compare nel Profilo di ognuno, da spuntare. Una cosa per riga; una riga che inizia con ## è il titolo di un gruppo. Ognuno ci trova anche le cose che ha detto di portare in "Da portare"'),
     field('I nostri Capodanni', f.history, 'Una riga per anno: anno, spazio, posto'),
     eErr, eSave));
 
@@ -241,10 +245,10 @@ export async function render(ctx) {
   // ---------- Membri ----------
   const roles = h('section', { class: 'block' }, h('h2', null, `Membri (${members.length})`),
     h('ul', { class: 'list' }, members.map((p) => h('li', null,
-      h('span', { class: 't' }, p.nickname, p.role === 'admin' ? h('span', { class: 'chip', style: { marginLeft: '8px' } }, 'admin') : null),
+      h('span', { class: 't' }, p.nickname, p.role === 'admin' ? h('span', { class: 'chip', style: { marginLeft: '8px' } }, 'Presidente') : null),
       h('span', { class: 's' }, priv.get(p.id)?.email || ''),
       h('span', { class: 'a' }, p.id === S.me.id ? null : h('span', { class: 'row', style: { gap: '10px' } },
-        h('button', { class: 'link-btn small', type: 'button', onclick: () => setRole(ctx, p, p.role === 'admin' ? 'member' : 'admin') }, p.role === 'admin' ? 'Togli admin' : 'Rendi admin'),
+        h('button', { class: 'link-btn small', type: 'button', onclick: () => setRole(ctx, p, p.role === 'admin' ? 'member' : 'admin') }, p.role === 'admin' ? 'Togli Presidente' : 'Rendi Presidente'),
         h('button', { class: 'link-btn small', type: 'button', onclick: () => setRole(ctx, p, 'pending') }, 'Sospendi')))))));
 
   // ---------- Backup e spazio ----------
@@ -261,7 +265,7 @@ export async function render(ctx) {
     }, icon('download'), 'Scarica tutto in Excel'));
 
   return h('div', { class: 'wrap narrow' },
-    h('div', { class: 'page-head' }, h('h1', null, 'Admin'), h('p', null, 'Lo vedi solo tu.')),
+    h('div', { class: 'page-head' }, h('h1', null, 'Presidente'), h('p', null, 'Lo vedi solo tu.')),
     inviteBlock, payGate, requests, confirms, refunds, houseBlock, settings, images, roles, tools);
 }
 

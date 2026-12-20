@@ -1,5 +1,5 @@
 // Trasparenza: quanto ha speso, versato e ricevuto ognuno.
-// Finché l'admin non apre i conti, gli altri vedono solo la versione base: chi dorme quando.
+// Finché il Presidente non apre i conti, gli altri vedono solo la versione base: chi dorme quando.
 import { h, icon, confirmDialog, toast, errorMessage } from '../lib/dom.js';
 import { CATEGORIES, euro } from '../lib/money.js';
 import { daysRange, shortDate, dayLabel, timeAgo } from '../lib/dates.js';
@@ -28,7 +28,8 @@ export async function render(ctx) {
     h('div', { class: 'figure' }, h('b', null, euro(L.totals.all)),
       h('span', null, `spese totali: ${euro(L.totals.casa)} casa, ${euro(L.totals.spesa)} spesa, ${euro(L.totals.auto)} auto`)),
     h('div', { class: 'figure' }, h('b', null, String(L.nightsTotal)),
-      h('span', null, 'notti in tutto, sommando quelle di ciascuno')));
+      h('span', null, 'notti in tutto, sommando quelle di ciascuno',
+        L.billedTotal > L.nightsTotal ? ` (${L.billedTotal} pagate: chi sta meno di ${L.minNights} notti ne paga comunque ${L.minNights})` : '')));
 
   const tr = L.treasury;
   const treasury = T ? h('p', { class: 'note' },
@@ -45,7 +46,7 @@ export async function render(ctx) {
     h('tbody', null, people.map((r) => h('tr', { class: r.id === S.me.id ? 'me' : null },
       h('td', null, r.nickname, r.ownTransport ? h('span', { class: 'muted small', title: 'Viene per conto suo' }, ' (per conto suo)') : null),
       h('td', { class: 'num' }, balanceCell(r)),
-      h('td', { class: 'num' }, String(r.nights)),
+      h('td', { class: 'num' }, String(r.nights), r.billed > r.nights ? h('div', { class: 'small muted' }, `ne paga ${r.billed}`) : null),
       h('td', { class: 'num' }, euro(r.owed)),
       h('td', { class: 'num' }, r.paid ? euro(r.paid) : '–'),
       h('td', { class: 'num' }, r.sent ? euro(r.sent) : '–', r.pendingSent ? h('div', { class: 'small muted' }, `+${euro(r.pendingSent)} da confermare`) : null),
@@ -105,7 +106,8 @@ export async function render(ctx) {
   if (!open && !ctx.isAdmin()) {
     return h('div', { class: 'wrap' },
       h('div', { class: 'page-head' }, h('h1', null, 'Trasparenza'),
-        h('p', null, 'Chi dorme quando, notte per notte. Spese, quote e pagamenti compaiono qui quando l\'admin apre i conti, a spese inserite.'),
+        h('p', null, 'Chi dorme quando, notte per notte. Così sai sempre quando Swag non c\'è.'),
+        h('p', null, 'Spese, quote e pagamenti compaiono qui quando il Presidente apre i conti, a spese inserite.'),
         partner),
       h('section', { class: 'block' }, h('div', { class: 'figures' },
         h('div', { class: 'figure' }, h('b', null, String(L.nightsTotal)), h('span', null, 'notti in tutto, sommando quelle di ciascuno')),
@@ -118,7 +120,7 @@ export async function render(ctx) {
     h('div', { class: 'page-head' }, h('h1', null, 'Trasparenza'),
       h('p', null, 'Tutto quello che entra ed esce, visibile a tutti. Casa e spesa si dividono in base alle notti, l\'auto in parti uguali tra chi viaggia con il gruppo. Le quote sono calcolate al centesimo.'),
       partner),
-    !open ? h('p', { class: 'note warn' }, 'I conti sono chiusi: questa versione la vedi solo tu. Gli altri vedono solo chi dorme quando. Li apri da Admin, in "Conti e pagamenti".') : null,
+    !open ? h('p', { class: 'note warn' }, 'I conti sono chiusi: questa versione la vedi solo tu. Gli altri vedono solo chi dorme quando. Li apri dal pannello del Presidente, in "Conti e pagamenti".') : null,
     L.unallocated ? h('p', { class: 'note warn' }, `${euro(L.unallocated)} di spese non sono ancora divisi perché nessuno ha inserito le date.`) : null,
     h('section', { class: 'block' }, L.totals.all ? figures
       : empty(L.nightsTotal ? `Ancora nessuna spesa: le quote compaiono con la prima. Per ora le notti sono ${L.nightsTotal}.`
