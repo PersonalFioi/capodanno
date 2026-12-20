@@ -82,7 +82,8 @@ main { padding-bottom: calc(var(--tab-h) + 32px + env(safe-area-inset-bottom)); 
 .brand svg { width: 34px; height: 34px; flex: none; }
 .brand span { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1; white-space: nowrap; }
 .topnav { display: none; gap: 4px; }
-.topnav a { color: #fff; text-decoration: none; font-weight: 600; padding: 8px 12px; border-radius: 8px; }
+.topnav a { color: #fff; text-decoration: none; font-weight: 600; padding: 8px 10px; border-radius: 8px; white-space: nowrap; }
+@media (min-width: 900px) and (max-width: 1239px) { .topnav a { padding: 7px 7px; font-size: 15px; } .top .brand span { display: none; } }
 .topnav a:hover { background: rgba(255,255,255,.14); }
 .topnav a[aria-current=page] { background: #fff; color: var(--sky-deep); }
 @media (min-width: 900px) { .topnav { display: flex; } }
@@ -90,12 +91,13 @@ main { padding-bottom: calc(var(--tab-h) + 32px + env(safe-area-inset-bottom)); 
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
   background: var(--bg); border-top: 1px solid var(--line);
-  display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr));
+  display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
   padding-bottom: env(safe-area-inset-bottom);
 }
+.tabbar::-webkit-scrollbar { display: none; }
 .tabbar a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  height: var(--tab-h); color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600;
+  flex: 1 0 72px; height: var(--tab-h); color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600;
 }
 .tabbar a svg { width: 24px; height: 24px; }
 .tabbar a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
@@ -410,3 +412,34 @@ tfoot td { font-weight: 700; border-bottom: 0; }
 /* ---------- Link d'invito (Admin) ---------- */
 .invite { display: flex; gap: 8px; align-items: center; margin: 12px 0 10px; }
 .invite input { flex: 1; min-width: 0; font-size: 14px; }
+
+/* ---------- Regole con emoji ---------- */
+.rules li.has-emo { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: baseline; }
+.rules li .emo { font-size: 20px; line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+
+/* ---------- Programma ---------- */
+.agenda { list-style: none; margin: 0; padding: 0; }
+.agenda li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 5px 0; align-items: baseline; }
+.agenda .when { color: var(--coral-text); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.agenda .what { font-size: 19px; font-weight: 600; line-height: 1.3; }
+.trail.program .meal2 textarea { min-height: 96px; }
+/* Programma: niente bandierine né linea tratteggiata, solo i giorni */
+.trail.program::before, .trail.program > li::before { display: none; }
+.trail.program > li { padding-left: 0; padding-bottom: 22px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
+.trail.program > li:last-child { border-bottom: 0; }
+
+/* ---------- Cose da portare ---------- */
+.bring-add { display: flex; gap: 10px; flex-wrap: wrap; }
+.bring-add input { flex: 1 1 240px; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
+.bring-add input:focus { border-color: var(--sky); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sky) 25%, transparent); }
+.list.bring li .who { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.list.bring li .a { grid-auto-flow: row; }
+
+/* ---------- Profilo: lo zaino ---------- */
+.zaino-bar { height: 8px; border-radius: 99px; background: var(--surface); overflow: hidden; margin: 6px 0 16px; }
+.zaino-bar i { display: block; height: 100%; background: var(--pine); border-radius: inherit; transition: width .25s ease; }
+.zaino h3 { font-size: 16px; font-weight: 700; margin: 18px 0 4px; color: var(--coral-text); }
+.zaino ul { list-style: none; margin: 0; padding: 0; }
+.zaino li label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.zaino li input { width: 22px; height: 22px; flex: none; accent-color: var(--pine); }
+.zaino li input:checked + span { color: var(--muted); text-decoration: line-through; }
