@@ -68,6 +68,19 @@ export const api = {
   async menu(ed) { return ok(await sb.from('menu_items').select('*').eq('edition_id', ed)); },
   async saveMenu(rows) { if (rows.length) ok(await sb.from('menu_items').upsert(rows, { onConflict: 'edition_id,day,meal' })); },
 
+  // ---------- Cose da portare ----------
+  async bringItems(ed) { return ok(await sb.from('bring_items').select('*').eq('edition_id', ed).order('created_at').order('name')); },
+  async bringClaims(ed) {
+    const rows = ok(await sb.from('bring_claims').select('item_id, user_id, created_at, bring_items!inner(edition_id)').eq('bring_items.edition_id', ed).order('created_at'));
+    return rows.map(({ item_id, user_id }) => ({ item_id, user_id }));
+  },
+  async addBringItem(row) { ok(await sb.from('bring_items').insert(row)); },
+  async deleteBringItem(id) { ok(await sb.from('bring_items').delete().eq('id', id)); },
+  async claimBringItem(itemId, userId, on) {
+    if (on) ok(await sb.from('bring_claims').upsert({ item_id: itemId, user_id: userId }, { onConflict: 'item_id,user_id', ignoreDuplicates: true }));
+    else ok(await sb.from('bring_claims').delete().eq('item_id', itemId).eq('user_id', userId));
+  },
+
   // ---------- Galleria ----------
   async photos(ed) {
     const rows = ok(await sb.from('photos').select('*, photo_comments(count)').eq('edition_id', ed).order('created_at', { ascending: false }));
