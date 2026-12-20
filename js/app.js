@@ -8,6 +8,8 @@ import * as authPage from './pages/auth.js';
 import * as onboarding from './pages/onboarding.js';
 import * as home from './pages/home.js';
 import * as menu from './pages/menu.js';
+import * as program from './pages/program.js';
+import * as bring from './pages/bring.js';
 import * as gallery from './pages/gallery.js';
 import * as merch from './pages/merch.js';
 import * as conti from './pages/conti.js';
@@ -20,13 +22,15 @@ const root = document.getElementById('app');
 const ROUTES = {
   home: { label: 'Home', icon: 'home', page: home },
   menu: { label: 'Menù', icon: 'menu', page: menu },
+  programma: { label: 'Programma', icon: 'cal', page: program },
+  portare: { label: 'Da portare', icon: 'bag', page: bring },
   galleria: { label: 'Galleria', icon: 'photo', page: gallery },
   merch: { label: 'Merch', icon: 'shirt', page: merch },
   trasparenza: { label: 'Trasparenza', icon: 'coins', page: conti },
   profilo: { label: 'Profilo', icon: 'user', page: profile },
-  admin: { label: 'Admin', icon: 'key', page: admin, admin: true },
+  admin: { label: 'Presidente', icon: 'key', page: admin, admin: true },
 };
-const ALIASES = { foto: 'galleria', conti: 'trasparenza' };
+const ALIASES = { foto: 'galleria', conti: 'trasparenza', presidente: 'admin' };
 const hashKey = () => { const k = location.hash.slice(1); return ALIASES[k] || k; };
 
 // Il codice del link d'invito (…/#invito=codice): resta salvato nel browser di chi l'ha aperto.
@@ -48,7 +52,7 @@ function takeInviteFromHash() {
 // Stato condiviso tra le pagine.
 export const S = {
   user: null, me: null, edition: null, profiles: [], participations: [], expenses: [],
-  payments: [], menu: [], myPrivate: null, ledger: null,
+  payments: [], menu: [], myPrivate: null, ledger: null, bring: { items: [], claims: [] },
 };
 
 const ctx = {
@@ -59,7 +63,7 @@ const ctx = {
   cassa: () => {
     const p = S.profiles.find((x) => x.id === S.ledger?.treasurerId);
     return !p || p.role === 'admin'
-      ? { chi: 'l\'admin', Chi: 'L\'admin', a: 'all\'admin' }
+      ? { chi: 'il Presidente', Chi: 'Il Presidente', a: 'al Presidente' }
       : { chi: p.nickname, Chi: p.nickname, a: aNome(p.nickname) };
   },
   myStay: () => S.participations.find((p) => p.user_id === S.me?.id) || null,
@@ -87,12 +91,18 @@ async function loadCore() {
   S.edition = await api.edition();
   if (!S.edition) return;
   const ed = S.edition.id;
-  [S.profiles, S.participations, S.expenses, S.payments, S.menu, S.myPrivate] = await Promise.all([
+  let items, claims;
+  [S.profiles, S.participations, S.expenses, S.payments, S.menu, S.myPrivate, items, claims] = await Promise.all([
     api.profiles(), api.participations(ed), api.expenses(ed), api.payments(ed), api.menu(ed), api.privateOf(S.me.id),
+    api.bringItems(ed).catch(missingTable), api.bringClaims(ed).catch(missingTable),
   ]);
+  S.bring = { items: items || [], claims: claims || [] };
   S.me = S.profiles.find((p) => p.id === S.me.id) || S.me;
   S.ledger = computeLedger({ edition: S.edition, profiles: S.profiles, participations: S.participations, expenses: S.expenses, payments: S.payments });
 }
+
+// Se il database non ha ancora le tabelle nuove (03_aggiornamento.sql non eseguito), il resto del sito funziona lo stesso.
+function missingTable(e) { console.warn(e); return []; }
 
 function needsOnboarding() {
   const capo = S.edition?.capogruppo_id === S.me.id;
@@ -175,7 +185,7 @@ async function routePublic() {
 function noEdition() {
   return h('div', { class: 'wrap narrow' }, h('div', { class: 'page-head' },
     h('h1', null, 'Quasi pronti'),
-    h('p', null, 'L\'admin sta ancora preparando il sito. Riprova tra poco.')));
+    h('p', null, 'Il Presidente sta ancora preparando il sito. Riprova tra poco.')));
 }
 
 function withDemoBar(node) {
@@ -196,7 +206,7 @@ function demoBar() {
   }, h('option', { value: 'v-invito', selected: visitor && !!invite.get() }, 'Visitatore con il link d\'invito'),
   h('option', { value: 'v-senza', selected: visitor && !invite.get() }, 'Visitatore senza invito'),
   [...S.profiles].sort((a, b) => (b.role === 'admin') - (a.role === 'admin') || a.nickname.localeCompare(b.nickname, 'it'))
-    .map((p) => h('option', { value: p.id, selected: p.id === api.current() }, p.nickname + (p.role === 'admin' ? ' (admin)' : p.role === 'pending' ? ' (in attesa)' : ''))));
+    .map((p) => h('option', { value: p.id, selected: p.id === api.current() }, p.nickname + (p.role === 'admin' ? ' (Presidente)' : p.role === 'pending' ? ' (in attesa)' : ''))));
   return h('div', { class: 'demo-bar' }, h('div', { class: 'wrap' },
     h('span', null, 'Versione di prova: niente viene salvato.'),
     h('label', { class: 'row', style: { gap: '6px' } }, 'Guarda come', sel),
@@ -230,6 +240,10 @@ async function route(scrollTop) {
   for (const a of shell.querySelectorAll('[data-r]')) {
     if (a.dataset.r === key) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+  // Barra in basso scorrevole: tiene in vista la sezione aperta.
+  const bar = shell.querySelector('.tabbar');
+  const cur = bar?.querySelector('[aria-current=page]');
+  if (bar && cur) bar.scrollLeft = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2);
   const main = shell.querySelector('main');
   const y = window.scrollY;
   if (scrollTop || key !== lastRoute) main.replaceChildren(loading());
